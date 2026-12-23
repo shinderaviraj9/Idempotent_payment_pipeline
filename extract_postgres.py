@@ -20,7 +20,7 @@ print("Password configured:", bool(os.getenv("DATABASE_PASSWORD")))
 
 
 
-def extract_postgres_table(spark:SparkSession, data_dir:Path,batch_id:str )->Path:
+def extract_postgres_table(spark:SparkSession, data_dir:Path,batch_id:str, lower_watermark:datetime, upper_watermark:datetime )->Path:
     load_dotenv()
     ingestion_time = datetime.now(timezone.utc)
     # batch_id= uuid4().hex
@@ -38,13 +38,17 @@ def extract_postgres_table(spark:SparkSession, data_dir:Path,batch_id:str )->Pat
             /f"batch_id={batch_id}"
     )
     print("output_path_str:", output_path)
-
+    query =f"""
+    (SELECT *
+FROM incremental_ingestion.payments
+where updated_at > TIMESTAMPTZ '{lower_watermark}' and updated_at <= TIMESTAMPTZ '{upper_watermark}' ) AS incremental_payments
+    """
 
     print(os.getenv("DATABASE_URL"))
     df= (
             spark.read.format("jdbc").
             option("url", os.getenv("DATABASE_URL")).
-            option("dbtable",os.getenv("DATABASE_TABLE")).
+            option("dbtable",query).
             option("user", os.getenv("DATABASE_USER")).
             option("password", os.getenv("DATABASE_PASSWORD")).
             option("driver", "org.postgresql.Driver").

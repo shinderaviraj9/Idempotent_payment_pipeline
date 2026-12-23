@@ -1,0 +1,23 @@
+services:
+  payment-spark:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: payment-spark:2.0
+
+    env_file:
+        - .env.docker
+
+
+    networks:
+      - payment-network
+
+
+    volumes:
+        - ${USERPROFILE}/.aws:/root/.aws:ro
+        - ./data:/app/data
+
+networks:
+    payment-network:
+        external: true
