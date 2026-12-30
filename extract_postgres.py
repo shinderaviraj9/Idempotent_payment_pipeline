@@ -1,7 +1,7 @@
 # from psycopg import postgres
 from pyspark.sql import SparkSession
 import os
-from datetime import datetime,timezone
+from datetime import datetime,timezone,date
 from uuid import uuid4
 from pyspark.sql import functions as F
 from  pathlib import Path
@@ -20,21 +20,21 @@ print("Password configured:", bool(os.getenv("DATABASE_PASSWORD")))
 
 
 
-def extract_postgres_table(spark:SparkSession, data_dir:Path,batch_id:str, lower_watermark:datetime, upper_watermark:datetime )->Path:
+def extract_postgres_table(spark:SparkSession, data_dir:Path,batch_id:str, lower_watermark:datetime, upper_watermark:datetime, ingestion_date: date )->Path:
     load_dotenv()
-    ingestion_time = datetime.now(timezone.utc)
+    # ingestion_time = datetime.now(timezone.utc)
     # batch_id= uuid4().hex
 
-    print("ingestion_time:", ingestion_time, "batch_id:", batch_id)
-    print(ingestion_time.date().isoformat())
-    print(ingestion_time.date())
+    # print("ingestion_time:", ingestion_time, "batch_id:", batch_id)
+    print(ingestion_date)
+    # print(ingestion_time.date())
     output_path = (
             data_dir
             /"bronze"
             /"region=India"
             /"partner=partner_01"
             /"table=Payments"
-            /f"ingestion_date={ingestion_time.date()}"
+            /f"ingestion_date={ingestion_date}"
             /f"batch_id={batch_id}"
     )
     print("output_path_str:", output_path)

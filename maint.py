@@ -2,12 +2,18 @@ import get_temp_spark
 from watermark_manager import *
 from get_temp_spark import *
 from pyspark.sql import functions as F
-
+from batch_manger import get_active_batch, create_batch
 
 try:
     spark= get_temp_spark.get_spark_testing()
     latest_watermark=get_latest_watermark(spark,'incremental_ingestion','payments')
     upper_watermark=get_upper_watermark(spark,'incremental_ingestion', 'payments')
+    batch=create_batch(spark, 'incremental_ingestion', 'payments', latest_watermark, upper_watermark)
+    if not batch :
+        active_batch =get_active_batch(spark,"incremental_ingestion","payments")
+    else:
+        active_batch=batch
+    print(active_batch)
     print("latest_watermark=",latest_watermark)
     print("upper_watermark=",upper_watermark)
 

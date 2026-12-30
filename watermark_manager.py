@@ -2,6 +2,11 @@ import os
 from datetime import datetime
 from pyspark.sql import SparkSession
 from dotenv import load_dotenv
+import psycopg
+
+
+def get_conection_psycopg(spark:SparkSession):
+    pass
 
 def get_coonection(spark:SparkSession):
     load_dotenv()
