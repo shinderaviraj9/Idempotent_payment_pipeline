@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from batch_manger import get_active_batch, create_batch
 from extract_postgres import extract_postgres_table
 from  s3_uploader import upload_into_s3
-from watermark_manager import get_latest_watermark, get_upper_watermark, update_watermark
+from watermark_manager import get_latest_watermark, get_upper_watermark, update_watermark, complete_batch
 
 
 def main():
@@ -72,8 +72,8 @@ def main():
         batch_dir= extract_postgres_table(spark,data_dir,active_batch.batch_id,lower_watermark=active_batch.lower_watermark,upper_watermark=active_batch.upper_watermark,ingestion_date=active_batch.ingestion_date)
         # raise RuntimeError("uploasd failure ")
         upload_into_s3(data_dir, batch_dir, bucket)
-        update_watermark(spark,source_schema,active_batch.batch_id, source_schema, active_batch.lower_watermark, active_batch.upper_watermark)
-
+        # update_watermark(spark,source_schema,active_batch.batch_id, source_schema, active_batch.lower_watermark, active_batch.upper_watermark)
+        complete_batch(spark,active_batch)
     finally:
         spark.stop()
 

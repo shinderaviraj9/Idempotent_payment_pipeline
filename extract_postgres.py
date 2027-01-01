@@ -9,7 +9,7 @@ from  pathlib import Path
 from dotenv import load_dotenv
 
 
-
+load_dotenv()
 jar_path= Path(__file__).resolve().parent/"jars"/"postgresql-42.7.5.jar"
 print("URL:", os.environ["DATABASE_URL"])
 print("Table:", os.environ["DATABASE_TABLE"])
@@ -21,7 +21,7 @@ print("Password configured:", bool(os.getenv("DATABASE_PASSWORD")))
 
 
 def extract_postgres_table(spark:SparkSession, data_dir:Path,batch_id:str, lower_watermark:datetime, upper_watermark:datetime, ingestion_date: date )->Path:
-    load_dotenv()
+
     # ingestion_time = datetime.now(timezone.utc)
     # batch_id= uuid4().hex
 
@@ -58,7 +58,7 @@ where updated_at > TIMESTAMPTZ '{lower_watermark}' and updated_at <= TIMESTAMPTZ
 
     df=(
             df.withColumn("_batch_id", F.lit(batch_id)).
-            withColumn("_ingestion_time", F.lit(ingestion_time)).
+            withColumn("_ingestion_time", F.lit(ingestion_date)).
             withColumn("_source_system", F.lit("POSTGRESQL"))
 
 
@@ -75,7 +75,7 @@ where updated_at > TIMESTAMPTZ '{lower_watermark}' and updated_at <= TIMESTAMPTZ
         source_count = df.count()
         (
             df.write.
-            mode("errorifexists").
+            mode("overwrite").
             option("compression", "snappy").
             parquet(str(output_path))
 

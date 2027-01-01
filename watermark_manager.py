@@ -4,6 +4,8 @@ from pyspark.sql import SparkSession
 from dotenv import load_dotenv
 import psycopg
 
+from models import IngestionBatch
+
 
 def get_conection_psycopg(spark:SparkSession):
     pass
@@ -128,6 +130,59 @@ def update_watermark(spark:SparkSession,source_schema:str,last_batch_id:str, sou
 
 
 
+def complete_batch(spark:SparkSession,ingestion_batch:IngestionBatch):
+    query_complete_pipeline_status="""update incremental_control.ingestion_batches
+        set status ='COMPLETED'
+        where batch_id=?  and 
+        source_schema=? and 
+        source_table=? 
+         AND status <> 'COMPLETED'"""
+
+    query_update_watermark="""update  incremental_control.watermarks
+     set last_batch_id =?  , last_watermark=cast(? as timestamptz) , updated_at=current_timestamp
+     where source_table = ? and source_schema=? and last_watermark = cast(? as timestamptz)"""
+
+    conn = get_coonection(spark)
+    conn.setAutoCommit(False)
+    stmt1=None
+    stmt2 = None
+    try:
+
+        stmt1 = conn.prepareStatement(query_complete_pipeline_status)
+
+        stmt1.setString(1, ingestion_batch.batch_id)
+        stmt1.setString(2, ingestion_batch.source_schema)
+        stmt1.setString(3, ingestion_batch.source_table)
+
+        affected_rows1 = stmt1.executeUpdate()
+        if affected_rows1 != 1:
+            raise RuntimeError('multiple rows affected ')
+
+        # stmt2.setString(1, ingestion_batch.ingestion_date)
+        stmt2 = conn.prepareStatement(query_update_watermark)
+        stmt2.setString(1, ingestion_batch.batch_id)
+        stmt2.setString(2, ingestion_batch.upper_watermark.isoformat())
+        stmt2.setString(3, ingestion_batch.source_table)
+        stmt2.setString(4, ingestion_batch.source_schema)
+        stmt2.setString(5, ingestion_batch.lower_watermark.isoformat())
+
+        # affected_rows1=stmt1.executeUpdate()
+        affected_rows2=stmt2.executeUpdate()
+
+        if  affected_rows2!=1:
+            raise RuntimeError('multiple rows affected ')
+
+        conn.commit()
 
 
+
+    except:
+        conn.rollback()
+        raise
+    finally:
+        if stmt1:
+            stmt1.close()
+        if stmt2:
+            stmt2.close()
+        conn.close()
 

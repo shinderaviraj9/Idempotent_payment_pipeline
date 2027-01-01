@@ -4,16 +4,18 @@ from datetime import datetime,date,timezone
 from dataclasses import dataclass
 from watermark_manager import get_coonection
 from uuid import uuid4
+from models import IngestionBatch
 
-@dataclass(frozen=True)
-class IngestionBatch():
-    batch_id:str
-    source_schema:str
-    source_table:str
-    lower_watermark:datetime
-    upper_watermark:datetime
-    ingestion_date:date
-    status:str
+#
+# @dataclass(frozen=True)
+# class IngestionBatch():
+#     batch_id:str
+#     source_schema:str
+#     source_table:str
+#     lower_watermark:datetime
+#     upper_watermark:datetime
+#     ingestion_date:date
+#     status:str
 
 def get_active_batch(spark: SparkSession, source_schema: str, source_table: str)-> IngestionBatch|None:
 
@@ -81,3 +83,6 @@ def create_batch(spark:SparkSession, source_schema: str, source_table: str,lower
     finally:
         stmt.close()
         conn.close()
+
+
+
